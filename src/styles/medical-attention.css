@@ -1,0 +1,168 @@
+@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap');
+
+.medical-attention {
+  padding: 40px 72px;
+  background-color: #e8edf2;
+  font-family: 'Quicksand', Arial, sans-serif;
+}
+
+.medical-attention__card {
+  position: relative;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 40px 56px 52px;
+  background-color: #00104b;
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.medical-attention__title {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 -32px;
+  text-align: center;
+  font-size: clamp(2.25rem, 5vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1.05;
+  color: #66ccff;
+  letter-spacing: -0.02em;
+}
+
+.medical-attention__body {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 2.5vw, 28px);
+  min-height: 240px;
+  padding: 0 8px;
+}
+
+.medical-attention__text {
+  flex: 0 0 auto;
+  max-width: 210px;
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #ffffff;
+  text-align: left;
+}
+
+.medical-attention__doctor {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: -40px;
+}
+
+.medical-attention__doctor-img {
+  display: block;
+  width: auto;
+  height: clamp(220px, 28vw, 300px);
+  max-width: min(100%, 280px);
+  object-fit: contain;
+  object-position: bottom center;
+  user-select: none;
+}
+
+.medical-attention__cta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  background-color: #00aeef;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 6px;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 174, 239, 0.3);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.medical-attention__cta:hover {
+  background-color: #0098d4;
+  transform: translateY(-1px);
+}
+
+.medical-attention__cta:focus-visible {
+  outline: 2px solid #66ccff;
+  outline-offset: 3px;
+}
+
+.medical-attention__dots {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.medical-attention__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.35);
+}
+
+.medical-attention__dot.is-active {
+  background-color: #0a1a5c;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45);
+}
+
+@media (max-width: 900px) {
+  .medical-attention {
+    padding: 24px 32px;
+  }
+
+  .medical-attention__card {
+    padding: 32px 24px 44px;
+  }
+
+  .medical-attention__title {
+    margin-bottom: -16px;
+    font-size: clamp(1.75rem, 7vw, 2.5rem);
+  }
+
+  .medical-attention__body {
+    flex-direction: column;
+    min-height: auto;
+    gap: 20px;
+    padding: 0;
+  }
+
+  .medical-attention__text {
+    max-width: 320px;
+    text-align: center;
+    order: 2;
+  }
+
+  .medical-attention__doctor {
+    order: 1;
+    margin-bottom: -24px;
+  }
+
+  .medical-attention__cta {
+    order: 3;
+    width: 100%;
+    max-width: 280px;
+  }
+}
+
+@media (max-width: 480px) {
+  .medical-attention {
+    padding: 20px 20px;
+  }
+
+  .medical-attention__doctor-img {
+    height: 220px;
+  }
+}

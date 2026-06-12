@@ -1,0 +1,133 @@
+@import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap');
+
+.brand-carousel {
+  padding: 48px 72px 48px;
+  background-color: #e8edf2;
+  font-family: 'Quicksand', Arial, sans-serif;
+}
+
+.brand-carousel__inner {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.brand-carousel__viewport {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: grab;
+}
+
+.brand-carousel__viewport:active {
+  cursor: grabbing;
+}
+
+.brand-carousel__viewport::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.brand-carousel__viewport:focus-visible {
+  outline: 2px solid #00104b;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.brand-carousel__track {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  padding-bottom: 2px;
+}
+
+.brand-carousel__link {
+  flex-shrink: 0;
+  text-decoration: none;
+  color: inherit;
+  scroll-snap-align: start;
+}
+
+.brand-carousel__tile {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  padding: 12px;
+  background-color: #00104b;
+  border-radius: 12px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  scroll-snap-align: start;
+}
+
+.brand-carousel__link:hover .brand-carousel__tile,
+.brand-carousel__tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 16, 75, 0.2);
+}
+
+.brand-carousel__circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: #ffffff;
+  overflow: hidden;
+  padding: 8px;
+}
+
+.brand-carousel__logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.brand-carousel__label {
+  display: block;
+  max-width: 100%;
+  font-size: 0.56rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  color: #00104b;
+  word-break: break-word;
+  hyphens: auto;
+}
+
+@media (max-width: 900px) {
+  .brand-carousel {
+    padding: 36px 32px 40px;
+  }
+}
+
+@media (max-width: 560px) {
+  .brand-carousel {
+    padding: 28px 20px 36px;
+  }
+
+  .brand-carousel__tile {
+    width: 88px;
+    height: 88px;
+    padding: 10px;
+    border-radius: 10px;
+  }
+
+  .brand-carousel__track {
+    gap: 10px;
+  }
+
+  .brand-carousel__label {
+    font-size: 0.5rem;
+  }
+}

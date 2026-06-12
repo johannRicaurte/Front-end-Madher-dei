@@ -1,0 +1,17 @@
+export const brands = [
+  { id: 'bioderma', name: 'BIODERMA', href: '/marcas/bioderma' },
+  { id: 'eucerin', name: 'Eucerin', href: '/marcas/eucerin' },
+  { id: 'buscapina', name: 'Buscapina', href: '/marcas/buscapina' },
+  { id: 'la-roche', name: 'LA ROCHE-POSAY', href: '/marcas/la-roche-posay' },
+  { id: 'cetaphil', name: 'Cetaphil', href: '/marcas/cetaphil' },
+  { id: 'sunface', name: 'SunFace', href: '/marcas/sunface' },
+  { id: 'enterogermina', name: 'Enterogermina', href: '/marcas/enterogermina' },
+  { id: 'bayer', name: 'Bayer', href: '/marcas/bayer' },
+  { id: 'winny', name: 'Winny', href: '/marcas/winny' },
+  { id: 'similac', name: 'Similac', href: '/marcas/similac' },
+  { id: 'dove', name: 'Baby Dove', href: '/marcas/dove' },
+  { id: 'advil', name: 'Advil', href: '/marcas/advil' },
+  { id: 'vick', name: 'Vick', href: '/marcas/vick' },
+  { id: 'colgate', name: 'Colgate', href: '/marcas/colgate' },
+  { id: 'johnson', name: 'Johnson\'s', href: '/marcas/johnsons' },
+]
