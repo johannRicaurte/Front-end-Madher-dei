@@ -1,12 +1,6 @@
+import { Link } from 'react-router-dom'
+import { legalLinks } from '../../../data/legalLinks'
 import '../../../styles/footer.css'
-
-const legalLinks = [
-  { label: 'Política de privacidad', href: '/legales/privacidad' },
-  { label: 'Política de tratamiento de datos', href: '/legales/datos' },
-  { label: 'Términos y condiciones', href: '/legales/terminos' },
-  { label: 'Medios de pago', href: '/legales/medios-de-pago' },
-  { label: 'Secretaría de salud', href: '/legales/secretaria-de-salud' },
-]
 
 const aboutLinks = [
   { label: 'Dirección', href: '/nosotros/direccion' },
@@ -71,7 +65,7 @@ export default function Footer() {
               <ul className="footer-links">
                 {legalLinks.map((link) => (
                   <li key={link.href}>
-                    <a href={link.href}>{link.label}</a>
+                    <Link to={link.href}>{link.label}</Link>
                   </li>
                 ))}
               </ul>

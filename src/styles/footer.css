@@ -73,12 +73,26 @@
 }
 
 .footer-links a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
   color: #ffffff;
   text-decoration: none;
   transition: color 0.15s;
 }
 
+.footer-links a::before {
+  content: '>';
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.65);
+  flex-shrink: 0;
+}
+
 .footer-links a:hover {
+  color: #00aae4;
+}
+
+.footer-links a:hover::before {
   color: #00aae4;
 }
 
