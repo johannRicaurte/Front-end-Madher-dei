@@ -13,6 +13,7 @@ export default function ProductSection({ title, products }) {
           {products.map((product) => (
             <li key={product.id} className="product-section__item">
               <ProductCard
+                id={product.id}
                 name={product.name}
                 price={product.price}
                 image={product.image}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import '../../../styles/hero-carousel.css'
 import heroBabyCare from '../../../assets/images/hero-baby-care.png'
 
@@ -19,7 +20,8 @@ const SLIDES = [
     id: 'baby-care',
     theme: 'baby',
     title: 'Todo lo que necesitas para el cuidado de tu bebé',
-    cta: { label: 'Ver productos', href: '/productos/bebe' },
+    // TEMPORAL: apunta a /ver-productos
+    cta: { label: 'Ver productos', to: '/ver-productos' },
     image: heroBabyCare,
     imageAlt: 'Pañales Winny, fórmulas Similac, cremas y productos para bebé',
   },
@@ -27,7 +29,7 @@ const SLIDES = [
     id: 'medicines',
     theme: 'medicine',
     title: 'Medicamentos de confianza para toda la familia',
-    cta: { label: 'Ver medicamentos', href: '/productos/medicamentos' },
+    cta: { label: 'Ver medicamentos', to: '/ver-productos' },
     image: null,
     imageAlt: '',
   },
@@ -120,9 +122,15 @@ export default function HeroCarousel() {
 
               <div className="hero-slide__content">
                 <h1 className="hero-slide__title">{slide.title}</h1>
-                <a href={slide.cta.href} className="hero-slide__cta">
-                  {slide.cta.label}
-                </a>
+                {slide.cta.to ? (
+                  <Link to={slide.cta.to} className="hero-slide__cta">
+                    {slide.cta.label}
+                  </Link>
+                ) : (
+                  <a href={slide.cta.href} className="hero-slide__cta">
+                    {slide.cta.label}
+                  </a>
+                )}
               </div>
             </div>
           </article>

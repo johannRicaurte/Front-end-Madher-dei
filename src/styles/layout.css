@@ -7,3 +7,8 @@
 .site-main {
   flex: 1;
 }
+
+.site-main:has(.product-detail),
+.site-main:has(.product-detail-page) {
+  background: #e8edf2;
+}

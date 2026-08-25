@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../styles/navbar.css'
 import MegaMenu from './MegaMenu'
 import { productosMenu, serviciosMenu } from '../../../assets/js/menuData'
+import { fetchCategories, fetchProducts } from '../../../services/products'
+import { filtersToSearchParams } from '../../../services/catalogFilters'
 
 function LogoIcon() {
   return (
@@ -95,6 +98,61 @@ function HeartIcon() {
   )
 }
 
+function formatSuggestPrice(value) {
+  if (typeof value === 'number') {
+    return `$${value.toLocaleString('es-CO')}`
+  }
+  return value || ''
+}
+
+function SearchSuggestions({ open, loading, query, products, onPick, onSeeAll }) {
+  if (!open || query.trim().length < 2) return null
+  return (
+    <div className="navbar-search-suggest" role="listbox" aria-label="Sugerencias de búsqueda">
+      {loading && products.length === 0 ? (
+        <p className="navbar-search-suggest-empty">Buscando…</p>
+      ) : null}
+      {!loading && products.length === 0 ? (
+        <p className="navbar-search-suggest-empty">Sin coincidencias</p>
+      ) : null}
+      <ul className="navbar-search-suggest-list">
+        {products.map((product) => (
+          <li key={product.id}>
+            <button
+              type="button"
+              className="navbar-search-suggest-item"
+              onMouseDown={(event) => {
+                event.preventDefault()
+                onPick(product)
+              }}
+            >
+              {product.image ? (
+                <img src={product.image} alt="" className="navbar-search-suggest-thumb" />
+              ) : (
+                <span className="navbar-search-suggest-ph" aria-hidden="true" />
+              )}
+              <span className="navbar-search-suggest-copy">
+                <strong>{product.name}</strong>
+                <em>{formatSuggestPrice(product.price)}</em>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        className="navbar-search-suggest-all"
+        onMouseDown={(event) => {
+          event.preventDefault()
+          onSeeAll()
+        }}
+      >
+        Ver todos los resultados
+      </button>
+    </div>
+  )
+}
+
 function MenuToggle({ open, onClick }) {
   return (
     <button
@@ -112,8 +170,18 @@ function MenuToggle({ open, onClick }) {
 }
 
 export default function Navbar() {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mobileSearchQuery, setMobileSearchQuery] = useState('')
+  const [desktopSearchQuery, setDesktopSearchQuery] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('')
+  const [categories, setCategories] = useState([])
+  const [suggestions, setSuggestions] = useState([])
+  const [suggestOpen, setSuggestOpen] = useState(false)
+  const [suggestLoading, setSuggestLoading] = useState(false)
+  const searchWrapRef = useRef(null)
+  const liveQuery = mobileMenuOpen ? mobileSearchQuery : desktopSearchQuery
 
   useEffect(() => {
     document.body.style.overflow = mobileMenuOpen ? 'hidden' : ''
@@ -123,38 +191,161 @@ export default function Navbar() {
   }, [mobileMenuOpen])
 
   useEffect(() => {
-    if (!mobileMenuOpen) {
-      setMobileSearchQuery('')
+    setDesktopSearchQuery(searchParams.get('q') || '')
+    setMobileSearchQuery(searchParams.get('q') || '')
+    setSelectedCategory(searchParams.get('categoria') || '')
+  }, [searchParams])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchCategories()
+      .then((rows) => {
+        if (!cancelled) setCategories(rows)
+      })
+      .catch(() => {
+        if (!cancelled) setCategories([])
+      })
+    return () => {
+      cancelled = true
     }
-  }, [mobileMenuOpen])
+  }, [])
+
+  useEffect(() => {
+    const term = liveQuery.trim()
+    if (term.length < 2) {
+      setSuggestions([])
+      setSuggestOpen(false)
+      setSuggestLoading(false)
+      return undefined
+    }
+    const controller = new AbortController()
+    const timer = window.setTimeout(async () => {
+      setSuggestLoading(true)
+      try {
+        const data = await fetchProducts({
+          page: 1,
+          pageSize: 8,
+          search: term,
+          categoriaNombre: selectedCategory,
+          ordering: 'nombre',
+          signal: controller.signal,
+        })
+        setSuggestions(data.products)
+        setSuggestOpen(true)
+      } catch (err) {
+        if (err?.name === 'AbortError') return
+        setSuggestions([])
+        setSuggestOpen(true)
+      } finally {
+        setSuggestLoading(false)
+      }
+    }, 250)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [liveQuery, selectedCategory])
+
+  useEffect(() => {
+    const onPointerDown = (event) => {
+      if (!searchWrapRef.current?.contains(event.target)) {
+        setSuggestOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    return () => document.removeEventListener('mousedown', onPointerDown)
+  }, [])
 
   const closeMobileMenu = () => setMobileMenuOpen(false)
+
+  const goSearch = (query, categoryName = selectedCategory) => {
+    const q = (query || '').trim()
+    if (q.length === 1) return
+    const params = filtersToSearchParams({
+      search: q,
+      categoriaNombre: categoryName || '',
+      label: q || categoryName || 'Productos',
+    })
+    const qs = params.toString()
+    navigate(qs ? `/productos?${qs}` : '/productos')
+    setSuggestOpen(false)
+    closeMobileMenu()
+  }
+
+  const goProduct = (product) => {
+    if (!product?.id) return
+    setSuggestOpen(false)
+    closeMobileMenu()
+    navigate(`/productos/${product.id}`)
+  }
 
   return (
     <header className="navbar">
       <div className="navbar-top">
         <MenuToggle open={mobileMenuOpen} onClick={() => setMobileMenuOpen((prev) => !prev)} />
 
-        <a href="/" className="navbar-logo">
+        <Link to="/" className="navbar-logo">
           <LogoIcon />
           <span className="navbar-logo-text">Madher Dei</span>
-        </a>
+        </Link>
 
-        <form className="navbar-search navbar-search--desktop" onSubmit={(e) => e.preventDefault()}>
-          <button type="button" className="navbar-search-category">
-            Todas las categorias
-            <ChevronDown />
-          </button>
-          <input
-            type="search"
-            className="navbar-search-input"
-            placeholder="Busca tu producto aquí"
-            aria-label="Buscar producto"
+        <div className="navbar-search-wrap navbar-search-wrap--desktop" ref={searchWrapRef}>
+          <form
+            className="navbar-search navbar-search--desktop"
+            onSubmit={(e) => {
+              e.preventDefault()
+              goSearch(desktopSearchQuery)
+            }}
+          >
+            <label className="navbar-search-category">
+              <span className="navbar-search-category-label">
+                {selectedCategory || 'Todas las categorias'}
+              </span>
+              <ChevronDown />
+              <select
+                className="navbar-search-category-select"
+                value={selectedCategory}
+                aria-label="Filtrar por categoría"
+                onChange={(e) => {
+                  const value = e.target.value
+                  setSelectedCategory(value)
+                  goSearch(desktopSearchQuery, value)
+                }}
+              >
+                <option value="">Todas las categorias</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.nombre}>
+                    {cat.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <input
+              type="search"
+              className="navbar-search-input"
+              placeholder="Busca tu producto aquí"
+              aria-label="Buscar producto"
+              autoComplete="off"
+              minLength={2}
+              value={desktopSearchQuery}
+              onChange={(e) => setDesktopSearchQuery(e.target.value)}
+              onFocus={() => {
+                if (desktopSearchQuery.trim().length >= 2) setSuggestOpen(true)
+              }}
+            />
+            <button type="submit" className="navbar-search-btn" aria-label="Buscar">
+              <SearchIcon />
+            </button>
+          </form>
+          <SearchSuggestions
+            open={suggestOpen && !mobileMenuOpen}
+            loading={suggestLoading}
+            query={desktopSearchQuery}
+            products={suggestions}
+            onPick={goProduct}
+            onSeeAll={() => goSearch(desktopSearchQuery)}
           />
-          <button type="submit" className="navbar-search-btn" aria-label="Buscar">
-            <SearchIcon />
-          </button>
-        </form>
+        </div>
 
         <div className="navbar-actions">
           <div className="navbar-account">
@@ -184,6 +375,10 @@ export default function Navbar() {
         <div className="navbar-bottom-nav">
           <MegaMenu label="Productos" items={productosMenu} showIcons />
           <MegaMenu label="Servicios" items={serviciosMenu} showIcons />
+          {/* TEMPORAL: quitar este Link cuando se elimine VerProductosTempPage */}
+          <Link to="/ver-productos" className="navbar-bottom-link navbar-temp-products">
+            Ver productos
+          </Link>
         </div>
         <div className="navbar-bottom-info">
           <TruckIcon />
@@ -210,44 +405,72 @@ export default function Navbar() {
         aria-hidden={!mobileMenuOpen}
       >
         <div className="navbar-mobile-drawer-inner">
-          <form
-            className="navbar-search navbar-search--mobile"
-            onSubmit={(e) => e.preventDefault()}
-            role="search"
-          >
-            <span className="navbar-search-leading" aria-hidden="true">
-              <SearchIcon />
-            </span>
-            <input
-              type="text"
-              inputMode="search"
-              enterKeyHint="search"
-              className="navbar-search-input"
-              placeholder="Busca tu producto aquí"
-              aria-label="Buscar producto"
-              value={mobileSearchQuery}
-              onChange={(e) => setMobileSearchQuery(e.target.value)}
-            />
-            {mobileSearchQuery ? (
-              <button
-                type="button"
-                className="navbar-search-clear"
-                aria-label="Limpiar búsqueda"
-                onClick={() => setMobileSearchQuery('')}
-              >
-                <ClearIcon />
+          <div className="navbar-search-wrap navbar-search-wrap--mobile">
+            <form
+              className="navbar-search navbar-search--mobile"
+              onSubmit={(e) => {
+                e.preventDefault()
+                goSearch(mobileSearchQuery)
+              }}
+              role="search"
+            >
+              <span className="navbar-search-leading" aria-hidden="true">
+                <SearchIcon />
+              </span>
+              <input
+                type="text"
+                inputMode="search"
+                enterKeyHint="search"
+                className="navbar-search-input"
+                placeholder="Busca tu producto aquí"
+                aria-label="Buscar producto"
+                autoComplete="off"
+                value={mobileSearchQuery}
+                onChange={(e) => setMobileSearchQuery(e.target.value)}
+                onFocus={() => {
+                  if (mobileSearchQuery.trim().length >= 2) setSuggestOpen(true)
+                }}
+              />
+              {mobileSearchQuery ? (
+                <button
+                  type="button"
+                  className="navbar-search-clear"
+                  aria-label="Limpiar búsqueda"
+                  onClick={() => setMobileSearchQuery('')}
+                >
+                  <ClearIcon />
+                </button>
+              ) : null}
+              <button type="submit" className="navbar-search-btn" aria-label="Buscar">
+                <SearchIcon />
               </button>
-            ) : null}
-            <button type="submit" className="navbar-search-btn" aria-label="Buscar">
-              <SearchIcon />
-            </button>
-          </form>
+            </form>
+            <SearchSuggestions
+              open={suggestOpen && mobileMenuOpen}
+              loading={suggestLoading}
+              query={mobileSearchQuery}
+              products={suggestions}
+              onPick={goProduct}
+              onSeeAll={() => goSearch(mobileSearchQuery)}
+            />
+          </div>
 
           <div className="navbar-mobile-section">
             <span className="navbar-mobile-section-label">Explorar</span>
             <div className="navbar-mobile-nav">
               <MegaMenu label="Productos" items={productosMenu} showIcons variant="mobile" />
               <MegaMenu label="Servicios" items={serviciosMenu} showIcons variant="mobile" />
+              {/* TEMPORAL */}
+              <Link
+                to="/ver-productos"
+                className="navbar-mobile-contact"
+                onClick={closeMobileMenu}
+              >
+                <span>
+                  <strong>Ver productos</strong>
+                  <span>Vista temporal</span>
+                </span>
+              </Link>
             </div>
           </div>
 

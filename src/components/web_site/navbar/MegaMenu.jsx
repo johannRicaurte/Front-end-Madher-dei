@@ -1,5 +1,10 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import MenuIcon from './MenuIcon'
+import {
+  buildProductFiltersFromMenuPath,
+  filtersToSearchParams,
+} from '../../../services/catalogFilters'
 
 function getColumns(items, path) {
   const columns = [items]
@@ -20,7 +25,7 @@ function getColumns(items, path) {
   return columns
 }
 
-function MegaMenuItem({ item, isActive, onHover, showIcon }) {
+function MegaMenuItem({ item, isActive, onHover, onSelect, showIcon }) {
   const hasChildren = Array.isArray(item.children) && item.children.length > 0
 
   return (
@@ -29,6 +34,7 @@ function MegaMenuItem({ item, isActive, onHover, showIcon }) {
       className={`mega-menu-item${isActive ? ' mega-menu-item--active' : ''}`}
       onMouseEnter={onHover}
       onFocus={onHover}
+      onClick={() => onSelect?.(item)}
       aria-expanded={hasChildren ? isActive : undefined}
     >
       <span className="mega-menu-item-label">
@@ -41,14 +47,17 @@ function MegaMenuItem({ item, isActive, onHover, showIcon }) {
   )
 }
 
-function MobileMenuItem({ item, showIcon, depth = 0 }) {
+function MobileMenuItem({ item, showIcon, depth = 0, pathLabels = [], onSelect }) {
   const [isOpen, setIsOpen] = useState(false)
   const hasChildren = Array.isArray(item.children) && item.children.length > 0
+  const nextPath = [...pathLabels, item.label]
 
   const handleClick = () => {
     if (hasChildren) {
       setIsOpen((prev) => !prev)
+      return
     }
+    onSelect?.(item, nextPath)
   }
 
   return (
@@ -74,6 +83,8 @@ function MobileMenuItem({ item, showIcon, depth = 0 }) {
               item={child}
               showIcon={false}
               depth={depth + 1}
+              pathLabels={nextPath}
+              onSelect={onSelect}
             />
           ))}
         </div>
@@ -82,7 +93,7 @@ function MobileMenuItem({ item, showIcon, depth = 0 }) {
   )
 }
 
-function DesktopMegaMenu({ label, items, showIcons }) {
+function DesktopMegaMenu({ label, items, showIcons, onSelectCategory }) {
   const [isOpen, setIsOpen] = useState(false)
   const [activePath, setActivePath] = useState([])
 
@@ -96,26 +107,46 @@ function DesktopMegaMenu({ label, items, showIcons }) {
     })
   }, [])
 
-  const handleEnter = useCallback(() => {
-    setIsOpen(true)
-  }, [])
-
-  const handleLeave = useCallback(() => {
-    setIsOpen(false)
-    setActivePath([])
-  }, [])
+  const handleSelect = useCallback(
+    (item, level = 0) => {
+      const labels = []
+      let current = items
+      for (let i = 0; i < level; i += 1) {
+        const idx = activePath[i]
+        if (idx == null || !current?.[idx]) break
+        labels.push(current[idx].label)
+        current = current[idx].children || []
+      }
+      labels.push(item.label)
+      onSelectCategory?.(item, labels)
+      const hasChildren = Array.isArray(item.children) && item.children.length > 0
+      if (!hasChildren) {
+        setIsOpen(false)
+        setActivePath([])
+      }
+    },
+    [onSelectCategory, items, activePath],
+  )
 
   return (
     <div
       className={`navbar-dropdown${isOpen ? ' navbar-dropdown--open' : ''}`}
-      onMouseEnter={handleEnter}
-      onMouseLeave={handleLeave}
+      onMouseEnter={() => setIsOpen(true)}
+      onMouseLeave={() => {
+        setIsOpen(false)
+        setActivePath([])
+      }}
     >
       <button
         type="button"
         className="navbar-bottom-link navbar-dropdown-trigger"
         aria-haspopup="menu"
         aria-expanded={isOpen}
+        onClick={() => {
+          if (label === 'Productos') {
+            onSelectCategory?.({ label: 'Productos' }, ['Productos'])
+          }
+        }}
       >
         <span>{label}</span>
         <MenuIcon name="chevronDown" className="navbar-chevron-down" />
@@ -132,6 +163,7 @@ function DesktopMegaMenu({ label, items, showIcons }) {
                   isActive={activePath[level] === index}
                   showIcon={showIcons && level === 0}
                   onHover={() => handleItemHover(level, index)}
+                  onSelect={(selected) => handleSelect(selected, level)}
                 />
               ))}
             </div>
@@ -142,7 +174,7 @@ function DesktopMegaMenu({ label, items, showIcons }) {
   )
 }
 
-function MobileMegaMenu({ label, items, showIcons }) {
+function MobileMegaMenu({ label, items, showIcons, onSelectCategory }) {
   const [isOpen, setIsOpen] = useState(false)
 
   return (
@@ -164,6 +196,10 @@ function MobileMegaMenu({ label, items, showIcons }) {
               key={item.id ?? `mobile-${item.label}-${index}`}
               item={item}
               showIcon={showIcons}
+              onSelect={(selected, pathLabels) => {
+                onSelectCategory?.(selected, pathLabels)
+                setIsOpen(false)
+              }}
             />
           ))}
         </div>
@@ -173,9 +209,43 @@ function MobileMegaMenu({ label, items, showIcons }) {
 }
 
 export default function MegaMenu({ label, items = [], showIcons = false, variant = 'desktop' }) {
+  const navigate = useNavigate()
+
+  const handleSelectCategory = useCallback(
+    (item, pathLabels = []) => {
+      if (label !== 'Productos' || !item?.label) return
+      if (item.label === 'Productos' && pathLabels.length <= 1) {
+        navigate('/productos')
+        return
+      }
+      const labels = pathLabels.length ? pathLabels : [item.label]
+      const mapped = buildProductFiltersFromMenuPath(labels)
+      const params = filtersToSearchParams({
+        ...mapped,
+        label: mapped.label || item.label,
+      })
+      navigate(`/productos?${params.toString()}`)
+    },
+    [navigate, label],
+  )
+
   if (variant === 'mobile') {
-    return <MobileMegaMenu label={label} items={items} showIcons={showIcons} />
+    return (
+      <MobileMegaMenu
+        label={label}
+        items={items}
+        showIcons={showIcons}
+        onSelectCategory={handleSelectCategory}
+      />
+    )
   }
 
-  return <DesktopMegaMenu label={label} items={items} showIcons={showIcons} />
+  return (
+    <DesktopMegaMenu
+      label={label}
+      items={items}
+      showIcons={showIcons}
+      onSelectCategory={handleSelectCategory}
+    />
+  )
 }
